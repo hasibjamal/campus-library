@@ -12,7 +12,37 @@ A daily **overdue scan** flags late loans and sends **overdue notices** by e-mai
 On return, a **fine** is charged according to the reader type (students: 0.50/day, cap 20; staff: 0.25/day after 2 grace days, cap 10).
 Members can also **book study rooms** (08:00–22:00, max 3 hours, no double booking). Some rooms are **staff-only**. Room bookings and cancellations can be **undone**.
 
-## How to run
+## Website
+
+A web version of the system: **frontend** (HTML/CSS/JavaScript in `src/main/resources/public`), **backend** (Javalin REST API in `web/ApiServer`), **database** (SQLite file `data/library.db`), full **CRUD** for books and members, plus loans and room bookings.
+
+```bash
+mvn -q compile exec:java -Dexec.args=--web        # then open http://localhost:7070
+```
+
+In VS Code: Run and Debug → **Website (SQLite) - http://localhost:7070** → F5, then open the address in a browser.
+API reference: [docs/API.md](docs/API.md). Decision: [ADR-0013](docs/adr/0013-website-javalin-sqlite.md).
+
+| Committee checklist | Where |
+|---|---|
+| Working website | `http://localhost:7070` (tabs: Catalogue, Members, Loans, Study rooms, Activity) |
+| Frontend code | `src/main/resources/public/` (`index.html`, `app.js`, `styles.css`) |
+| Backend code | `src/main/java/edu/campus/library/` (`web`, `service`, `domain`, `infra`) |
+| API endpoints | `docs/API.md` — tested over HTTP in `ApiServerTest` |
+| Connected database | SQLite via JDBC: `infra/persistence/sqlite/`, file `data/library.db` |
+| CRUD | books and members: create, list, edit, delete; loans and reservations: create, read, update state, delete |
+| Live demo | see "Website demo" below |
+
+### Website demo (about 5 minutes)
+1. **Catalogue**: search "patterns"; add a book under `Art/Painting`; edit its year; delete it.
+2. **Members**: register a student; edit the e-mail; try deleting `M-1` after a loan (refused: active loan).
+3. **Loans**: borrow `B-1` for `M-1`; renew it; click **+7 days** four times; **Run overdue scan** (notices print in the server console); **Return** → fine.
+4. **Members**: the fine shows; click **Pay**.
+5. **Study rooms**: book `Faculty Seminar Room` as a student (refused: staff only); book `Study Room A`; cancel; **Undo**.
+6. **Activity**: the event log from the Observer.
+7. Stop and restart the server: everything is still there (SQLite).
+
+## How to run (console)
 
 Requirements: Java 17+, Maven 3.9+.
 
@@ -89,6 +119,7 @@ flowchart TB
 | `service` | Use cases, `NotificationChannel` port | domain |
 | `infra` | Repository implementations, notification channels | service, domain |
 | `ui` | Console menu | service, domain (for display) |
+| `web` | REST API and website (Javalin) | service, domain (for display) |
 | root | `App` — composition root | everything |
 
 ## Patterns
@@ -112,7 +143,7 @@ flowchart TB
 
 ## Persistence
 
-`Repository<T>` (domain) has two implementations: `InMemoryRepository` and `FileRepository` (Java serialization, one file per aggregate in `./data`, atomic writes).
+`Repository<T>` (domain) has three implementations: `InMemoryRepository`, `FileRepository` (Java serialization, one file per aggregate in `./data`, atomic writes) and the SQLite JDBC repositories (`data/library.db`, used by the website).
 The family is chosen once in `App.main` via `RepositoryFactory`; services never change. `LoanServiceTest.sameServicesWorkUnchangedOnFileRepositories` proves it.
 
 ## Libraries
@@ -122,6 +153,10 @@ The family is chosen once in `App.main` via `RepositoryFactory`; services never 
 | JUnit 5 | test | unit tests |
 | ArchUnit | test | layer rules |
 | JaCoCo (plugin) | build | coverage gate ≥ 60% |
+| Javalin | runtime | small HTTP server for the REST API and website (ADR-0013) |
+| Jackson | runtime | JSON for the API |
+| sqlite-jdbc | runtime | SQLite database driver |
+| slf4j-simple | runtime | logging for Javalin |
 | exec-maven-plugin | build | `mvn exec:java` |
 
 No library implements a pattern for us.

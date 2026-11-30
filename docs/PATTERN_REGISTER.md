@@ -21,6 +21,8 @@ Counts: **Creational 2 · Structural 4 · Behavioral 7 = 13**. Rejected: **2**.
 | 12 | Chain of Responsibility | Behavioral | L12 | Four independent rules decide whether a loan is allowed; the list grows and the order matters. | `EligibilityCheck`, `ActiveMemberCheck`, `UnpaidFinesCheck`, `LoanLimitCheck`, `BookAvailableCheck` | `EligibilityChainTest` | One method with four `if`s: rejected, every new rule edits it. |
 | 13 | Visitor | Behavioral | L13 | Several reports over the catalogue tree (tree print, author index); adding each to `Book`/`Section` bloats them. | `CatalogVisitor`, `CatalogueTreeReport`, `AuthorIndexReport` | `CatalogCompositeTest` | Methods on `CatalogComponent` per report: rejected, every report edits the tree classes. |
 
+Website additions (ADR-0013) reuse existing patterns rather than adding new ones: a third **Abstract Factory** family (`SqliteRepositoryFactory`), **Template Method** in `JdbcRepository` (SQL written once, columns mapped per table), a new **Visitor** (`BookListingReport`) for the API's book list, and the **Facade** as the only entry point for the REST adapter.
+
 Architectural pattern (L14, not counted above): **Repository** — `Repository<T>`, `CatalogRepository`, `InMemoryRepository`, `FileRepository`; **Dependency Injection** via the composition root `App`.
 
 ## Combinations (L7)

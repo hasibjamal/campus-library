@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Library</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">📚</span>
+    <div>
+      <h1>Campus Library</h1>
+      <p class="sub">Books, loans, fines and study rooms</p>
+    </div>
+  </div>
+  <div class="clock">
+    <span>Today <b id="today">…</b></span>
+    <button class="ghost" data-advance="1" title="Move the simulated date forward">+1 day</button>
+    <button class="ghost" data-advance="7">+7 days</button>
+    <span class="badge" id="store">…</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="books" class="active">Catalogue</button>
+  <button role="tab" data-tab="members">Members</button>
+  <button role="tab" data-tab="loans">Loans</button>
+  <button role="tab" data-tab="rooms">Study rooms</button>
+  <button role="tab" data-tab="activity">Activity</button>
+</nav>
+
+<main>
+  <!-- ============ BOOKS ============ -->
+  <section id="tab-books" class="panel active">
+    <div class="grid">
+      <div class="card">
+        <h2 id="book-form-title">Add a book</h2>
+        <form id="book-form">
+          <input type="hidden" name="id">
+          <label>Section path<input name="section" placeholder="Science/Computing" required></label>
+          <label>Title<input name="title" required></label>
+          <label>Author<input name="author" required></label>
+          <label>Year<input name="year" type="number" min="1450" max="2100" required></label>
+          <div class="row">
+            <button type="submit" class="primary" id="book-submit">Add book</button>
+            <button type="button" class="ghost hidden" id="book-cancel">Cancel edit</button>
+          </div>
+        </form>
+        <details>
+          <summary>Import from CSV / TSV</summary>
+          <form id="import-form">
+            <label>Format
+              <select name="format"><option value="csv">CSV (with header)</option><option value="tsv">TSV (no header)</option></select>
+            </label>
+            <label>Content<textarea name="body" rows="5" placeholder="section,title,author,year&#10;Art,Ways of Seeing,John Berger,1972"></textarea></label>
+            <button type="submit" class="primary">Import</button>
+          </form>
+        </details>
+      </div>
+      <div class="card wide">
+        <div class="row space">
+          <h2>Books</h2>
+          <input id="book-search" type="search" placeholder="Search title, author or section…">
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Year</th><th>Section</th><th>Status</th><th></th></tr></thead>
+          <tbody id="book-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MEMBERS ============ -->
+  <section id="tab-members" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2 id="member-form-title">Register a member</h2>
+        <form id="member-form">
+          <input type="hidden" name="id">
+          <label>Name<input name="name" required></label>
+          <label>E-mail<input name="email" type="email" required></label>
+          <label>Type
+            <select name="type"><option value="STUDENT">Student</option><option value="STAFF">Staff</option></select>
+          </label>
+          <div class="row">
+            <button type="submit" class="primary" id="member-submit">Register</button>
+            <button type="button" class="ghost hidden" id="member-cancel">Cancel edit</button>
+          </div>
+        </form>
+      </div>
+      <div class="card wide">
+        <h2>Members</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Type</th><th>Active loans</th><th>Fines</th><th></th></tr></thead>
+          <tbody id="member-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOANS ============ -->
+  <section id="tab-loans" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>New loan</h2>
+        <form id="loan-form">
+          <label>Member<select name="memberId" id="loan-member" required></select></label>
+          <label>Book<select name="bookId" id="loan-book" required></select></label>
+          <label class="check"><input type="checkbox" name="reserveOnly"> Reserve only (pick up later)</label>
+          <button type="submit" class="primary">Create loan</button>
+        </form>
+        <hr>
+        <h3>Overdue notices</h3>
+        <p class="hint">Flags every borrowed loan past its due date and sends e-mail and SMS notices (shown in the server console).</p>
+        <button id="overdue-scan" class="secondary">Run overdue scan</button>
+      </div>
+      <div class="card wide">
+        <div class="row space">
+          <h2>Loans</h2>
+          <select id="loan-filter">
+            <option value="">All states</option>
+            <option>RESERVED</option><option>BORROWED</option><option>OVERDUE</option>
+            <option>RETURNED</option><option>CANCELLED</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Book</th><th>Member</th><th>State</th><th>Due</th><th>Fine</th><th></th></tr></thead>
+          <tbody id="loan-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ROOMS ============ -->
+  <section id="tab-rooms" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>Book a room</h2>
+        <form id="room-form">
+          <label>Member<select name="memberId" id="room-member" required></select></label>
+          <label>Room<select name="roomId" id="room-room" required></select></label>
+          <label>Date<input name="date" type="date" id="room-date-input"></label>
+          <div class="row">
+            <label>From<input name="from" type="number" min="8" max="21" value="10" required></label>
+            <label>To<input name="to" type="number" min="9" max="22" value="12" required></label>
+          </div>
+          <label>Purpose<input name="purpose" placeholder="study"></label>
+          <button type="submit" class="primary">Book room</button>
+        </form>
+        <p class="hint">Open 08:00–22:00, max 3 hours. The Faculty Seminar Room is for staff only.</p>
+      </div>
+      <div class="card wide">
+        <div class="row space">
+          <h2>Schedule</h2>
+          <div class="row">
+            <input type="date" id="schedule-date">
+            <button id="undo" class="secondary" title="Undo the last booking or cancellation">↶ Undo last</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>ID</th><th>Room</th><th>Member</th><th>Time</th><th>Purpose</th><th></th></tr></thead>
+          <tbody id="reservation-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACTIVITY ============ -->
+  <section id="tab-activity" class="panel">
+    <div class="grid">
+      <div class="card wide">
+        <h2>Activity log</h2>
+        <p class="hint">Every loan event, recorded by an Observer.</p>
+        <ol id="activity" class="log"></ol>
+      </div>
+      <div class="card">
+        <h2>Catalogue tree</h2>
+        <pre id="tree"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

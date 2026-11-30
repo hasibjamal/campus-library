@@ -25,6 +25,17 @@ public class MemberService {
         return members.findById(id).orElseThrow(() -> new NoSuchElementException("No member " + id));
     }
 
+    public Member update(String id, String name, String email) {
+        Member m = get(id);
+        m.rename(name, email);
+        return members.save(m);
+    }
+
+    public void delete(String id) {
+        get(id);
+        members.deleteById(id);
+    }
+
     public Member save(Member member) {
         return members.save(member);
     }

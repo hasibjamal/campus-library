@@ -2,9 +2,12 @@ package edu.campus.library.service;
 
 import edu.campus.library.domain.catalog.AuthorIndexReport;
 import edu.campus.library.domain.catalog.Book;
+import edu.campus.library.domain.catalog.BookListingReport;
+import edu.campus.library.domain.catalog.CatalogEntry;
 import edu.campus.library.domain.catalog.CatalogueTreeReport;
 import edu.campus.library.domain.loan.Loan;
 import edu.campus.library.domain.member.Member;
+import edu.campus.library.domain.member.MemberType;
 import edu.campus.library.domain.room.Room;
 import edu.campus.library.domain.room.RoomReservation;
 import edu.campus.library.service.command.CancelRoomCommand;
@@ -79,6 +82,28 @@ public class LibraryFacade {
         return importer.importFrom(source, catalog);
     }
 
+    /** Every book with its section path (Visitor). */
+    public List<CatalogEntry> catalogueEntries() {
+        return catalog.report(new BookListingReport());
+    }
+
+    public Book book(String bookId) {
+        return catalog.getBook(bookId);
+    }
+
+    public Book updateBook(String bookId, String title, String author, int year) {
+        return catalog.updateBook(bookId, title, author, year);
+    }
+
+    /** Deletes a book that is not reserved or on loan. */
+    public void deleteBook(String bookId) {
+        catalog.getBook(bookId);
+        if (!loans.isAvailable(bookId)) {
+            throw new IllegalStateException("Book " + bookId + " is on loan or reserved and cannot be deleted");
+        }
+        catalog.deleteBook(bookId);
+    }
+
     public boolean isAvailable(String bookId) {
         return loans.isAvailable(bookId);
     }
@@ -90,6 +115,26 @@ public class LibraryFacade {
 
     public Member member(String id) {
         return members.get(id);
+    }
+
+    public Member registerMember(String name, String email, MemberType type) {
+        return members.register(name, email, type);
+    }
+
+    public Member updateMember(String id, String name, String email) {
+        return members.update(id, name, email);
+    }
+
+    /** Deletes a member with no active loans and no unpaid fines. */
+    public void deleteMember(String id) {
+        Member m = members.get(id);
+        if (!loans.activeLoansOf(id).isEmpty()) {
+            throw new IllegalStateException("Member " + id + " still has active loans");
+        }
+        if (m.fineBalance().signum() > 0) {
+            throw new IllegalStateException("Member " + id + " still has unpaid fines of " + m.fineBalance());
+        }
+        members.delete(id);
     }
 
     public BigDecimal payFine(String memberId, BigDecimal amount) {
@@ -109,8 +154,20 @@ public class LibraryFacade {
         return loans.pickUp(loanId);
     }
 
+    public Loan renew(String loanId) {
+        return loans.renew(loanId);
+    }
+
     public Loan returnBook(String loanId) {
         return loans.returnBook(loanId);
+    }
+
+    public Loan cancelReservation(String loanId) {
+        return loans.cancelReservation(loanId);
+    }
+
+    public Loan loan(String loanId) {
+        return loans.get(loanId);
     }
 
     public List<Loan> scanOverdue() {
@@ -147,6 +204,10 @@ public class LibraryFacade {
 
     public void cancelRoom(String reservationId) {
         history.run(new CancelRoomCommand(rooms, reservationId));
+    }
+
+    public List<String> undoHistory() {
+        return history.descriptions();
     }
 
     public Optional<String> undo() {

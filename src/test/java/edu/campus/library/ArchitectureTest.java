@@ -19,14 +19,16 @@ class ArchitectureTest {
             .withOptionalLayers(true) // layers may still be empty early in the project (M1)
             .layer("App").definedBy("edu.campus.library")
             .layer("UI").definedBy("edu.campus.library.ui..")
+            .layer("Web").definedBy("edu.campus.library.web..")
             .layer("Infra").definedBy("edu.campus.library.infra..")
             .layer("Service").definedBy("edu.campus.library.service..")
             .layer("Domain").definedBy("edu.campus.library.domain..")
             .whereLayer("App").mayNotBeAccessedByAnyLayer()
             .whereLayer("UI").mayOnlyBeAccessedByLayers("App")
+            .whereLayer("Web").mayOnlyBeAccessedByLayers("App")
             .whereLayer("Infra").mayOnlyBeAccessedByLayers("App")
-            .whereLayer("Service").mayOnlyBeAccessedByLayers("App", "UI", "Infra")
-            .whereLayer("Domain").mayOnlyBeAccessedByLayers("App", "UI", "Infra", "Service");
+            .whereLayer("Service").mayOnlyBeAccessedByLayers("App", "UI", "Web", "Infra")
+            .whereLayer("Domain").mayOnlyBeAccessedByLayers("App", "UI", "Web", "Infra", "Service");
 
     @ArchTest
     static final ArchRule domainIsFreeOfIo = noClasses()
@@ -40,6 +42,21 @@ class ArchitectureTest {
             .that().resideInAPackage("edu.campus.library.ui..")
             .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
             .because("the UI talks to LibraryFacade, not to storage")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule webUsesOnlyTheFacade = noClasses()
+            .that().resideInAPackage("edu.campus.library.web..")
+            .should().dependOnClassesThat().resideInAnyPackage("edu.campus.library.infra..", "java.sql..")
+            .because("the REST API talks to LibraryFacade, not to storage")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule onlyInfraKnowsJdbc = noClasses()
+            .that().resideOutsideOfPackage("edu.campus.library.infra..")
+            .and().resideOutsideOfPackage("edu.campus.library")
+            .should().dependOnClassesThat().resideInAnyPackage("java.sql..")
+            .because("SQL belongs to the persistence adapters")
             .allowEmptyShould(true);
 
     @ArchTest

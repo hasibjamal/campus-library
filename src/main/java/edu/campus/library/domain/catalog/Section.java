@@ -41,6 +41,34 @@ public final class Section implements CatalogComponent {
                 .findFirst();
     }
 
+    /** Removes a book anywhere below this section. Returns false if it was not found. */
+    public boolean removeBook(String bookId) {
+        if (children.removeIf(c -> c instanceof Book b && b.id().equals(bookId))) {
+            return true;
+        }
+        for (CatalogComponent c : children) {
+            if (c instanceof Section s && s.removeBook(bookId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Replaces the book with the same id, keeping its place. Returns false if not found. */
+    public boolean replaceBook(Book updated) {
+        for (int i = 0; i < children.size(); i++) {
+            CatalogComponent c = children.get(i);
+            if (c instanceof Book b && b.id().equals(updated.id())) {
+                children.set(i, updated);
+                return true;
+            }
+            if (c instanceof Section s && s.replaceBook(updated)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Optional<Book> findBook(String bookId) {
         return books().filter(b -> b.id().equals(bookId)).findFirst();
     }

@@ -57,10 +57,34 @@ public class CatalogService {
                 return created;
             });
         }
-        Book book = new Book(ids.next("B"), title, author, year);
+        Book book = new Book(ids.next("B"), required(title, "Title"), required(author, "Author"), year);
         target.add(book);
         repository.saveRoot(root);
         return book;
+    }
+
+    public Book updateBook(String bookId, String title, String author, int year) {
+        Book current = getBook(bookId);
+        Book updated = new Book(current.id(), required(title, "Title"), required(author, "Author"), year);
+        Section root = root();
+        root.replaceBook(updated);
+        repository.saveRoot(root);
+        return updated;
+    }
+
+    public void deleteBook(String bookId) {
+        Section root = root();
+        if (!root.removeBook(bookId)) {
+            throw new NoSuchElementException("No book " + bookId);
+        }
+        repository.saveRoot(root);
+    }
+
+    private static String required(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        return value.trim();
     }
 
     public <R> R report(CatalogVisitor<R> visitor) {

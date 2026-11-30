@@ -65,7 +65,8 @@ class EmailAdapterTest {
         QuickMailClient real = new QuickMailClient(new PrintStream(buf, true, StandardCharsets.UTF_8));
         new EmailChannel(real).send(student("M-1"), "Fine charged", "1.00");
         assertTrue(buf.toString(StandardCharsets.UTF_8).contains("[email to M-1@campus.edu] Fine charged: 1.00"));
-        Member noMail = new Member("M-9", "No Mail", "none", MemberType.STAFF);
-        assertThrows(IllegalStateException.class, () -> new EmailChannel(real).send(noMail, "s", "b"));
+        assertEquals(400, real.post("none", "<p>x</p>", java.util.Map.of()));
+        assertThrows(IllegalArgumentException.class,
+                () -> new Member("M-9", "No Mail", "none", MemberType.STAFF), "members need a valid e-mail");
     }
 }

@@ -18,6 +18,15 @@ jobs:
           cache: maven
       - name: Build, test, architecture rules, coverage gate
         run: mvn -B verify
+      - name: Package runnable app (jar + libraries)
+        run: mvn -B -q -DskipTests package dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target/lib
+      - name: Upload runnable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: campus-library-app
+          path: |
+            target/campus-library.jar
+            target/lib/
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4

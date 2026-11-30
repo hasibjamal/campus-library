@@ -33,6 +33,27 @@ public class Loan implements Identifiable, Serializable {
         this.createdOn = Objects.requireNonNull(createdOn);
     }
 
+    /** Rebuilds a stored loan, including its state, from column values. */
+    public static Loan restore(String id, String bookId, String memberId, LocalDate createdOn,
+                               LocalDate borrowedOn, LocalDate dueDate, LocalDate returnedOn,
+                               BigDecimal fine, String stateName, int renewals) {
+        Loan loan = new Loan(id, bookId, memberId, createdOn);
+        loan.borrowedOn = borrowedOn;
+        loan.dueDate = dueDate;
+        loan.returnedOn = returnedOn;
+        loan.fine = fine;
+        loan.renewals = renewals;
+        loan.state = switch (stateName) {
+            case "RESERVED" -> new ReservedState();
+            case "BORROWED" -> new BorrowedState();
+            case "OVERDUE" -> new OverdueState();
+            case "RETURNED" -> new ReturnedState();
+            case "CANCELLED" -> new CancelledState();
+            default -> throw new IllegalArgumentException("Unknown loan state " + stateName);
+        };
+        return loan;
+    }
+
     // ----- actions, delegated to the current state -----
 
     public void pickUp(LocalDate today, int loanDays) {

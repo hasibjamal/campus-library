@@ -8,21 +8,41 @@ import java.math.RoundingMode;
 import java.util.Objects;
 
 /** A library reader (student or staff) with a fine balance. */
-public class Member implements Identifiable, Serializable {
+public final class Member implements Identifiable, Serializable {
     private static final long serialVersionUID = 1L;
 
     private final String id;
-    private final String name;
-    private final String email;
+    private String name;
+    private String email;
     private final MemberType type;
     private boolean active = true;
     private BigDecimal fineBalance = BigDecimal.ZERO.setScale(2);
 
     public Member(String id, String name, String email, MemberType type) {
         this.id = Objects.requireNonNull(id);
-        this.name = Objects.requireNonNull(name);
-        this.email = Objects.requireNonNull(email);
         this.type = Objects.requireNonNull(type);
+        rename(name, email);
+    }
+
+    /** Rebuilds a stored member (used by repositories that store columns, e.g. SQLite). */
+    public static Member restore(String id, String name, String email, MemberType type,
+                                 boolean active, BigDecimal fineBalance) {
+        Member m = new Member(id, name, email, type);
+        m.active = active;
+        m.fineBalance = fineBalance.setScale(2, RoundingMode.HALF_UP);
+        return m;
+    }
+
+    /** Changes contact details; both are required and the e-mail must contain '@'. */
+    public void rename(String newName, String newEmail) {
+        if (newName == null || newName.isBlank()) {
+            throw new IllegalArgumentException("Name is required");
+        }
+        if (newEmail == null || !newEmail.contains("@")) {
+            throw new IllegalArgumentException("A valid e-mail is required");
+        }
+        this.name = newName.trim();
+        this.email = newEmail.trim();
     }
 
     @Override

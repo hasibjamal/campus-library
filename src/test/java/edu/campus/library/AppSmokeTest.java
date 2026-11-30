@@ -75,6 +75,39 @@ class AppSmokeTest {
     }
 
     @Test
+    void crudThroughFacadeKeepsBusinessRules() {
+        LibraryFacade lib = App.build(new InMemoryRepositoryFactory(), DAY, out);
+        var m = lib.registerMember("Nur Ali", "nur@campus.edu", edu.campus.library.domain.member.MemberType.STUDENT);
+        assertEquals("nur@campus.edu", lib.member(m.id()).email());
+        lib.updateMember(m.id(), "Nur Alieva", "nur.a@campus.edu");
+        assertEquals("Nur Alieva", lib.member(m.id()).name());
+
+        var b = lib.addBook("Art", "Ways of Seeing", "John Berger", 1972);
+        lib.updateBook(b.id(), "Ways of Seeing (new)", "John Berger", 1973);
+        assertEquals(1973, lib.book(b.id()).year());
+        assertTrue(lib.catalogueEntries().stream().anyMatch(e -> e.book().id().equals(b.id()) && e.sectionPath().equals("Art")));
+
+        Loan loan = lib.borrow(m.id(), b.id());
+        assertThrows(IllegalStateException.class, () -> lib.deleteBook(b.id()), "book on loan");
+        assertThrows(IllegalStateException.class, () -> lib.deleteMember(m.id()), "member has a loan");
+        lib.advanceDays(20);
+        lib.returnBook(loan.id());
+        assertThrows(IllegalStateException.class, () -> lib.deleteMember(m.id()), "member owes a fine");
+        lib.payFine(m.id(), new BigDecimal("100"));
+        lib.deleteMember(m.id());
+        lib.deleteBook(b.id());
+        assertThrows(java.util.NoSuchElementException.class, () -> lib.member(m.id()));
+        assertThrows(java.util.NoSuchElementException.class, () -> lib.book(b.id()));
+        assertThrows(java.util.NoSuchElementException.class, () -> lib.deleteBook("B-404"));
+
+        Loan reserved = lib.reserveBook("M-2", "B-5");
+        assertEquals("CANCELLED", lib.cancelReservation(reserved.id()).stateName());
+        assertEquals("CANCELLED", lib.loan(reserved.id()).stateName());
+        lib.reserveRoom("M-1", "RM-1", DAY, 9, 10, "x");
+        assertEquals(1, lib.undoHistory().size());
+    }
+
+    @Test
     void authorIndexAndSearch() {
         LibraryFacade lib = App.build(new InMemoryRepositoryFactory(), DAY, out);
         assertTrue(lib.authorIndex().containsKey("Robert C. Martin"));

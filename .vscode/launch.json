@@ -3,6 +3,14 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Website (SQLite) - http://localhost:7070",
+      "request": "launch",
+      "mainClass": "edu.campus.library.App",
+      "console": "integratedTerminal",
+      "args": "--web"
+    },
+    {
+      "type": "java",
       "name": "App (in-memory store)",
       "request": "launch",
       "mainClass": "edu.campus.library.App",

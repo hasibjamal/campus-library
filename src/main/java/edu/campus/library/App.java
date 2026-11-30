@@ -15,6 +15,7 @@ import edu.campus.library.infra.persistence.DemoData;
 import edu.campus.library.infra.persistence.FileRepositoryFactory;
 import edu.campus.library.infra.persistence.InMemoryRepositoryFactory;
 import edu.campus.library.infra.persistence.RepositoryFactory;
+import edu.campus.library.infra.persistence.sqlite.SqliteRepositoryFactory;
 import edu.campus.library.service.AccessControlledRoomBooking;
 import edu.campus.library.service.ActivityLog;
 import edu.campus.library.service.CatalogService;
@@ -38,6 +39,7 @@ import edu.campus.library.service.eligibility.UnpaidFinesCheck;
 import edu.campus.library.service.importing.CsvBookImporter;
 import edu.campus.library.service.importing.TsvBookImporter;
 import edu.campus.library.ui.ConsoleMenu;
+import edu.campus.library.web.ApiServer;
 
 import java.io.PrintStream;
 import java.math.BigDecimal;
@@ -51,21 +53,44 @@ import java.util.stream.Stream;
  * Composition root (L14). The only place that knows concrete classes and
  * wires them together. No Singletons, no service locator.
  *
- * Run: mvn -q compile exec:java                      (in-memory store)
- *      mvn -q compile exec:java -Dexec.args=--store=file
+ * Run: mvn -q compile exec:java                      (console, in-memory store)
+ *      mvn -q compile exec:java -Dexec.args=--store=file (console, file store)
+ *      mvn -q compile exec:java -Dexec.args=--web        (website + REST API, SQLite)
  */
 public final class App {
     private App() {
     }
 
     public static void main(String[] args) {
-        boolean fileStore = List.of(args).contains("--store=file");
-        RepositoryFactory factory = fileStore
-                ? new FileRepositoryFactory(Path.of("data"))
-                : new InMemoryRepositoryFactory();
-        System.out.println("Store: " + (fileStore ? "file (./data)" : "in memory"));
+        List<String> options = List.of(args);
+        boolean web = options.contains("--web");
+        String store = option(options, "--store=", web ? "sqlite" : "memory");
+        RepositoryFactory factory = switch (store) {
+            case "sqlite" -> new SqliteRepositoryFactory(Path.of("data", "library.db"));
+            case "file" -> new FileRepositoryFactory(Path.of("data"));
+            case "memory" -> new InMemoryRepositoryFactory();
+            default -> throw new IllegalArgumentException("--store must be memory, file or sqlite");
+        };
+        System.out.println("Store: " + store);
+        if (web) {
+            int port = Integer.parseInt(option(options, "--port=", "7070"));
+            ApiServer server = startWeb(factory, LocalDate.now(), port, System.out, store);
+            System.out.println("Website running: http://localhost:" + server.port() + "  (Ctrl+C to stop)");
+            return;
+        }
         LibraryFacade library = build(factory, LocalDate.now(), System.out);
         new ConsoleMenu(library, System.in, System.out).run();
+    }
+
+    /** Wires the system and starts the website and REST API. Port 0 picks a free port (tests). */
+    public static ApiServer startWeb(RepositoryFactory factory, LocalDate startDate, int port,
+                                     PrintStream out, String storeLabel) {
+        return new ApiServer(build(factory, startDate, out), storeLabel).start(port);
+    }
+
+    private static String option(List<String> options, String prefix, String fallback) {
+        return options.stream().filter(o -> o.startsWith(prefix))
+                .map(o -> o.substring(prefix.length())).findFirst().orElse(fallback);
     }
 
     /** Builds the whole object graph. Public so a smoke test can wire the real system. */
